@@ -4,6 +4,8 @@ from typing import Any
 
 from fastapi import FastAPI, Response, status
 from opencontext_connector_sdk import ConnectorExecutionError
+from opencontext_connectors.reddit import RedditConfig, RedditConnector
+from opencontext_connectors.reddit.manifest import manifest as reddit_manifest
 from opencontext_connectors.registry import list_connector_manifests
 from opencontext_connectors.x import XConfig, XConnector
 from opencontext_connectors.x.manifest import manifest as x_manifest
@@ -28,6 +30,7 @@ def ready(response: Response) -> dict[str, Any]:
     for connector_id, config_factory in (
         ("youtube", YouTubeConfig.from_env),
         ("x", XConfig.from_env),
+        ("reddit", RedditConfig.from_env),
     ):
         try:
             config = config_factory()
@@ -132,11 +135,22 @@ def _x_connector() -> XConnector:
     return factory()
 
 
-def _connector_for_tool(tool: str) -> YouTubeConnector | XConnector:
-    if tool.startswith("youtube_"):
-        return _youtube_connector()
-    if tool.startswith("x_"):
-        return _x_connector()
+def _reddit_connector() -> RedditConnector:
+    factory = getattr(app.state, "reddit_connector_factory", RedditConnector)
+    return factory()
+
+
+def _connector_for_tool(tool: str) -> Any:
+    factories = {
+        "youtube": _youtube_connector,
+        "x": _x_connector,
+        "reddit": _reddit_connector,
+    }
+    for manifest in _executable_manifests():
+        if any(candidate.name == tool for candidate in manifest.tools):
+            factory = factories.get(manifest.id)
+            if factory is not None:
+                return factory()
     raise ConnectorExecutionError("invalid_input", f"Unknown connector tool: {tool}.")
 
 
@@ -144,7 +158,15 @@ def _executable_manifests() -> list[Any]:
     return [
         youtube_manifest(os.getenv("YOUTUBE_ACCESS_MODE", "official_public")),
         x_manifest(os.getenv("X_ACCESS_MODE", "official_public")),
+        reddit_manifest(
+            os.getenv("REDDIT_ACCESS_MODE", "official_public"),
+            enable_user_history=_env_bool("REDDIT_ENABLE_USER_HISTORY"),
+        ),
     ]
+
+
+def _env_bool(name: str) -> bool:
+    return os.getenv(name, "false").strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _connector_error_result(request_id: Any, exc: ConnectorExecutionError) -> dict[str, Any]:
