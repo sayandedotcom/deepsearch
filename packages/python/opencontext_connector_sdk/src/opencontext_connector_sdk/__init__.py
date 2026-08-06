@@ -9,6 +9,7 @@ from opencontext_connector_sdk.models import (
     ConnectorUsage,
     ConnectorWarning,
     QuotaUsage,
+    RateLimitObservation,
     ToolContext,
 )
 
@@ -24,5 +25,6 @@ __all__ = [
     "ConnectorUsage",
     "ConnectorWarning",
     "QuotaUsage",
+    "RateLimitObservation",
     "ToolContext",
 ]

@@ -55,9 +55,18 @@ class QuotaUsage:
 
 
 @dataclass(frozen=True)
+class RateLimitObservation:
+    operation: str
+    used: float | None = None
+    remaining: float | None = None
+    reset_after_seconds: float | None = None
+
+
+@dataclass(frozen=True)
 class ConnectorUsage:
     requests: int = 0
     quota: list[QuotaUsage] = field(default_factory=list)
+    rate_limits: list[RateLimitObservation] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
