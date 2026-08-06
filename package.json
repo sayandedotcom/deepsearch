@@ -4,8 +4,13 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "dev:api": "pnpm --filter @opencontext/api dev",
+    "dev:worker": "pnpm --filter @opencontext/worker dev",
     "lint": "turbo run lint",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "lint:py": "UV_CACHE_DIR=.uv-cache uv run ruff check .",
+    "format": "prettier --write \"**/*.{ts,tsx,md,json,yaml,yml}\" && UV_CACHE_DIR=.uv-cache uv run ruff format .",
+    "test": "turbo run test",
+    "test:py": "UV_CACHE_DIR=.uv-cache uv run pytest",
     "check-types": "turbo run check-types"
   },
   "devDependencies": {

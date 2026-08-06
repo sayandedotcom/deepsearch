@@ -1,0 +1,46 @@
+[project]
+name = "opencontext-workspace"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.115.0",
+  "opencontext-api",
+  "opencontext-connectors",
+  "opencontext-core",
+  "opencontext-connector-sdk",
+  "opencontext-worker",
+  "uvicorn[standard]>=0.30.0",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.0.0",
+  "ruff>=0.9.0",
+]
+
+[tool.uv.workspace]
+members = [
+  "apps/api",
+  "apps/worker",
+  "packages/python/opencontext_core",
+  "packages/python/opencontext_connector_sdk",
+  "packages/python/opencontext_connectors",
+]
+
+[tool.uv.sources]
+opencontext-api = { workspace = true }
+opencontext-core = { workspace = true }
+opencontext-connector-sdk = { workspace = true }
+opencontext-connectors = { workspace = true }
+opencontext-worker = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.pytest.ini_options]
+testpaths = [
+  "apps/api/tests",
+  "apps/worker/tests",
+  "packages/python/opencontext_connectors/tests",
+]
