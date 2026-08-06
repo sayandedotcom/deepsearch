@@ -6,7 +6,7 @@ notes without repeating decisions from scratch.
 
 ## 1. Define The Boundary
 
-Create `docs/connectors/<connector>-plan.md` before implementation. It should state:
+Create `docs/connectors/<connector>/plan.md` before implementation. It should state:
 
 - provider and official API surface;
 - supported access modes;
@@ -113,6 +113,11 @@ The MCP layer should expose:
 Do not leak provider secrets through readiness responses, logs, cursors, or MCP error
 details.
 
+Once more than one connector is executable, app-facing dispatch must be connector-generic:
+build `tools/list` from all registered executable manifests and route `tools/call` by
+tool ownership instead of hard-coding a single provider. Keep per-connector factories
+injectable so tests can use mocked providers without live credentials.
+
 ## 6. Add Tests
 
 Add connector tests under:
@@ -141,13 +146,14 @@ mocked providers by default and must not require live credentials.
 After implementation, add:
 
 ```text
-docs/connectors/<connector>.md
-docs/connectors/<connector>-implementation-brief.md
+docs/connectors/<connector>/README.md
+packages/python/opencontext_connectors/src/opencontext_connectors/<connector>/IMPLEMENTATION.md
 ```
 
-`<connector>.md` should explain setup and runtime behavior for users/operators.
-`<connector>-implementation-brief.md` should summarize what was actually implemented,
-key additions, required API keys, limitations, and verification.
+`<connector>/README.md` should explain setup and runtime behavior for users/operators.
+`<connector>/IMPLEMENTATION.md` should live beside the connector code and summarize
+what was actually implemented, key additions, required API keys or tokens, limitations,
+and verification.
 
 ## 8. Verify Before Commit
 
@@ -164,4 +170,3 @@ git diff --check
 
 If a live provider smoke test is possible, use a restricted test key and a small fixed
 request set. Document whether the live smoke test was run.
-
