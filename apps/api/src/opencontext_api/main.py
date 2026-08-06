@@ -1,10 +1,14 @@
 import json
+import os
 from typing import Any
 
 from fastapi import FastAPI, Response, status
 from opencontext_connector_sdk import ConnectorExecutionError
 from opencontext_connectors.registry import list_connector_manifests
+from opencontext_connectors.x import XConfig, XConnector
+from opencontext_connectors.x.manifest import manifest as x_manifest
 from opencontext_connectors.youtube import YouTubeConfig, YouTubeConnector
+from opencontext_connectors.youtube.manifest import manifest as youtube_manifest
 
 app = FastAPI(
     title="OpenContext API",
@@ -20,12 +24,28 @@ def health() -> dict[str, str]:
 
 @app.get("/ready")
 def ready(response: Response) -> dict[str, Any]:
-    try:
-        YouTubeConfig.from_env().validate()
-    except ConnectorExecutionError as exc:
+    connectors: dict[str, Any] = {}
+    for connector_id, config_factory in (
+        ("youtube", YouTubeConfig.from_env),
+        ("x", XConfig.from_env),
+    ):
+        try:
+            config = config_factory()
+            config.validate()
+            connectors[connector_id] = {"status": "ready"}
+        except ConnectorExecutionError as exc:
+            connectors[connector_id] = exc.to_dict()
+        except (TypeError, ValueError) as exc:
+            connectors[connector_id] = {
+                "code": "invalid_input",
+                "message": f"Invalid {connector_id} connector configuration.",
+                "retryable": False,
+                "details": {"reason": str(exc)},
+            }
+    if any(item.get("code") for item in connectors.values()):
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-        return {"status": "not_ready", "connectors": {"youtube": exc.to_dict()}}
-    return {"status": "ready", "connectors": {"youtube": {"status": "ready"}}}
+        return {"status": "not_ready", "connectors": connectors}
+    return {"status": "ready", "connectors": connectors}
 
 
 @app.get("/connectors")
@@ -43,7 +63,7 @@ def mcp_info() -> dict[str, str]:
 
 @app.post("/mcp")
 async def mcp(request: dict[str, Any]) -> dict[str, Any]:
-    """Minimal stateless Streamable HTTP MCP endpoint for the YouTube proof."""
+    """Minimal stateless Streamable HTTP MCP endpoint for public connectors."""
     request_id = request.get("id")
     method = request.get("method")
     if request.get("jsonrpc") != "2.0" or not isinstance(method, str):
@@ -60,7 +80,7 @@ async def mcp(request: dict[str, Any]) -> dict[str, Any]:
     if method == "ping":
         return _rpc_result(request_id, {})
     if method == "tools/list":
-        youtube = next(item for item in list_connector_manifests() if item.id == "youtube")
+        manifests = _executable_manifests()
         return _rpc_result(
             request_id,
             {
@@ -68,9 +88,10 @@ async def mcp(request: dict[str, Any]) -> dict[str, Any]:
                     {
                         "name": tool.name,
                         "description": tool.description,
-                        "inputSchema": tool.input_schema,
+                        "inputSchema": tool.input_schema or _empty_input_schema(),
                     }
-                    for tool in youtube.tools
+                    for manifest in manifests
+                    for tool in manifest.tools
                 ]
             },
         )
@@ -79,7 +100,10 @@ async def mcp(request: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(params, dict) or not isinstance(params.get("name"), str):
             return _rpc_error(request_id, -32602, "Invalid params")
         arguments = params.get("arguments", {})
-        connector = _youtube_connector()
+        try:
+            connector = _connector_for_tool(params["name"])
+        except ConnectorExecutionError as exc:
+            return _connector_error_result(request_id, exc)
         try:
             result = await connector.execute(params["name"], arguments)
             payload = result.to_dict()
@@ -92,15 +116,7 @@ async def mcp(request: dict[str, Any]) -> dict[str, Any]:
                 },
             )
         except ConnectorExecutionError as exc:
-            payload = {"error": exc.to_dict()}
-            return _rpc_result(
-                request_id,
-                {
-                    "content": [{"type": "text", "text": json.dumps(payload)}],
-                    "structuredContent": payload,
-                    "isError": True,
-                },
-            )
+            return _connector_error_result(request_id, exc)
         finally:
             await connector.close()
     return _rpc_error(request_id, -32601, "Method not found")
@@ -109,6 +125,42 @@ async def mcp(request: dict[str, Any]) -> dict[str, Any]:
 def _youtube_connector() -> YouTubeConnector:
     factory = getattr(app.state, "youtube_connector_factory", YouTubeConnector)
     return factory()
+
+
+def _x_connector() -> XConnector:
+    factory = getattr(app.state, "x_connector_factory", XConnector)
+    return factory()
+
+
+def _connector_for_tool(tool: str) -> YouTubeConnector | XConnector:
+    if tool.startswith("youtube_"):
+        return _youtube_connector()
+    if tool.startswith("x_"):
+        return _x_connector()
+    raise ConnectorExecutionError("invalid_input", f"Unknown connector tool: {tool}.")
+
+
+def _executable_manifests() -> list[Any]:
+    return [
+        youtube_manifest(os.getenv("YOUTUBE_ACCESS_MODE", "official_public")),
+        x_manifest(os.getenv("X_ACCESS_MODE", "official_public")),
+    ]
+
+
+def _connector_error_result(request_id: Any, exc: ConnectorExecutionError) -> dict[str, Any]:
+    payload = {"error": exc.to_dict()}
+    return _rpc_result(
+        request_id,
+        {
+            "content": [{"type": "text", "text": json.dumps(payload)}],
+            "structuredContent": payload,
+            "isError": True,
+        },
+    )
+
+
+def _empty_input_schema() -> dict[str, Any]:
+    return {"type": "object", "properties": {}, "additionalProperties": False}
 
 
 def _rpc_result(request_id: Any, result: dict[str, Any]) -> dict[str, Any]:
