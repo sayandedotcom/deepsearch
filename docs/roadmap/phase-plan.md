@@ -74,5 +74,8 @@ Foundation
     → Connector ecosystem
 ```
 
-The immediate milestone is Phase 1. Its implementation plan is documented in the
-[YouTube connector roadmap](../connectors/youtube/plan.md).
+Connector implementation plans:
+
+- [YouTube](../connectors/youtube/plan.md)
+- [Reddit](../connectors/reddit/plan.md)
+- [X](../connectors/x/plan.md)
