@@ -1,0 +1,12 @@
+{
+  "name": "@opencontext/worker",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "UV_CACHE_DIR=../../.uv-cache uv run --project . python -m opencontext_worker.main",
+    "build": "UV_CACHE_DIR=../../.uv-cache uv run --project . python -m compileall src",
+    "lint": "UV_CACHE_DIR=../../.uv-cache uv run ruff check .",
+    "test": "UV_CACHE_DIR=../../.uv-cache uv run pytest tests",
+    "check-types": "UV_CACHE_DIR=../../.uv-cache uv run --project . python -m compileall src"
+  }
+}

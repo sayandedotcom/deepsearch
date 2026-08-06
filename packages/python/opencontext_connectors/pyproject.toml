@@ -1,0 +1,14 @@
+[project]
+name = "opencontext-connectors"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+  "opencontext-connector-sdk",
+]
+
+[tool.uv.sources]
+opencontext-connector-sdk = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

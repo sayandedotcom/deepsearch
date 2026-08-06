@@ -1,0 +1,20 @@
+[project]
+name = "opencontext-api"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.115.0",
+  "opencontext-connectors",
+  "opencontext-core",
+  "opencontext-connector-sdk",
+  "uvicorn[standard]>=0.30.0",
+]
+
+[tool.uv.sources]
+opencontext-core = { workspace = true }
+opencontext-connector-sdk = { workspace = true }
+opencontext-connectors = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

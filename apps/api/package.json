@@ -1,0 +1,12 @@
+{
+  "name": "@opencontext/api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "UV_CACHE_DIR=../../.uv-cache uv run --project . uvicorn opencontext_api.main:app --reload --host 0.0.0.0 --port 8000",
+    "build": "UV_CACHE_DIR=../../.uv-cache uv run --project . python -m compileall src",
+    "lint": "UV_CACHE_DIR=../../.uv-cache uv run ruff check .",
+    "test": "UV_CACHE_DIR=../../.uv-cache uv run pytest tests",
+    "check-types": "UV_CACHE_DIR=../../.uv-cache uv run --project . python -m compileall src"
+  }
+}
