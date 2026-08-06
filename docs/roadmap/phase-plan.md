@@ -1,43 +1,78 @@
-# Phase Plan
+# OpenContext Product Roadmap
 
-## Phase 1: Connector Proof
+OpenContext is an open-source, self-hostable MCP gateway that gives AI agents reliable,
+structured access to social and web data through one endpoint.
 
-Goal: prove one full path from API request to normalized connector result.
+## Phase 0 — Foundation
 
-Scope:
+**Status:** Complete
 
-- Connector SDK contract.
-- Connector manifests.
-- YouTube connector first.
-- MCP Streamable HTTP transport.
-- Basic integration tests with mocked upstream responses.
+- Establish the pnpm/Turborepo and Python workspace.
+- Define the connector SDK, registry, API, worker, and project architecture.
+- Document the product requirements and connector strategy.
 
-Out of scope:
+## Phase 1 — YouTube Proof
 
-- Authentication.
-- Quotas.
-- Usage ledger.
-- Caching.
-- Multi-tenant billing.
+**Status:** Next
 
-## Phase 2: Connector Coverage
+- Build the first complete connector using the official YouTube API.
+- Support videos, channels, uploads, comments, and permitted transcripts.
+- Expose the connector through MCP Streamable HTTP.
+- Validate the connector contract with automated and live smoke tests.
 
-Goal: add Reddit, X, and LinkedIn-provider integrations behind the same connector contract.
+**Outcome:** One production-shaped connector works end to end from an AI client.
 
-Scope:
+## Phase 2 — Multi-Connector Research
 
-- Provider-specific clients.
-- Rate-limit aware retries.
-- Normalized citation/result envelopes.
-- Contract tests per connector.
+- Add Reddit, X, and LinkedIn-compatible connectors.
+- Normalize results, citations, pagination, errors, and provider usage.
+- Support cross-platform research through one MCP endpoint.
 
-## Phase 3: Platform Controls
+**Outcome:** OpenContext delivers its core multi-source research experience.
 
-Add these only after connector behavior is tested:
+## Phase 3 — Platform Controls
 
-- Authentication.
-- Quotas.
-- Usage ledger.
-- Caching.
-- Audit logs.
-- Tenant-level connector credentials.
+- Add authentication and workspaces.
+- Add secure connector credentials and BYOK support.
+- Add quotas, usage ledger, caching, audit logs, and retention controls.
+
+**Outcome:** The gateway is safe and practical for multiple users and teams.
+
+## Phase 4 — Open-Source Alpha
+
+- Provide Docker-based self-hosting and clear setup documentation.
+- Add connector configuration and health visibility in the dashboard.
+- Publish contribution guidelines, connector templates, and release automation.
+
+**Outcome:** Developers can deploy, use, and extend OpenContext independently.
+
+## Phase 5 — Hosted Beta
+
+- Launch a managed OpenContext service.
+- Add onboarding, OAuth connection flows, usage visibility, and billing.
+- Improve reliability, observability, support, and compliance operations.
+
+**Outcome:** Users can connect their AI client without operating infrastructure.
+
+## Phase 6 — Ecosystem and Scale
+
+- Expand the connector catalog based on community and customer demand.
+- Support third-party connector packages and capability discovery.
+- Add enterprise deployment, policy, regional, and reliability options.
+
+**Outcome:** OpenContext becomes an extensible connector layer for AI applications.
+
+## Release Order
+
+```text
+Foundation
+    → YouTube proof
+    → Reddit, X, and LinkedIn coverage
+    → Authentication, quotas, ledger, and caching
+    → Open-source alpha
+    → Hosted beta
+    → Connector ecosystem
+```
+
+The immediate milestone is Phase 1. Its implementation plan is documented in the
+[YouTube connector roadmap](../connectors/youtube/plan.md).

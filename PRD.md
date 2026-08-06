@@ -305,7 +305,7 @@ Search videos and channels, inspect public engagement data, list channel uploads
 - Licensed-provider mode may offer public transcripts only after a separate policy and contract review.
 - The product must not imply that arbitrary public transcripts are available through the official YouTube API. Official caption download requires authorization and permission to edit the video. See [Captions: download](https://developers.google.com/youtube/v3/docs/captions/download).
 
-YouTube projects commonly start with 10,000 quota units per day. `search.list` costs 100 quota units, while many detail/list calls cost 1 unit. The connector must optimize search-to-detail fan-out. See the [YouTube API overview](https://developers.google.com/youtube/v3/getting-started) and [Search: list](https://developers.google.com/youtube/v3/docs/search/list).
+Under YouTube's granular quota model, projects commonly start with 100 `search.list` calls per day, 100 `videos.insert` calls per day, and 10,000 units per day combined for other endpoints. A `search.list` call costs 1 unit in the Search Queries bucket, while many detail/list calls cost 1 general unit. The connector must use bucket-aware accounting and optimize search-to-detail fan-out. See the [YouTube API overview](https://developers.google.com/youtube/v3/getting-started), [quota and compliance audits](https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits), and [Search: list](https://developers.google.com/youtube/v3/docs/search/list).
 
 #### MCP tools
 
