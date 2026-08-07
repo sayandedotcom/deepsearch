@@ -39,6 +39,10 @@ class ToolContext:
 
     request_id: str | None = None
     locale: str | None = None
+    workspace_id: str | None = None
+    purpose: str | None = None
+    allowed_purposes: tuple[str, ...] = ()
+    policy_version: str | None = None
     credentials: dict[str, str] = field(default_factory=dict)
 
 
@@ -89,6 +93,7 @@ class ConnectorResult:
     warnings: list[ConnectorWarning] = field(default_factory=list)
     provenance: ConnectorProvenance | None = None
     usage: ConnectorUsage = field(default_factory=ConnectorUsage)
+    execution: dict[str, Any] = field(default_factory=dict)
     untrusted_content: bool = True
 
     def to_dict(self) -> dict[str, Any]:
