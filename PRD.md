@@ -384,20 +384,20 @@ Therefore OpenContext must ship two visibly separate connectors.
 
 This connector is not marketed as public profile search and must enforce the authorized member/page audience. Legal and platform-policy review is required before exposing any official LinkedIn member data through a remote MCP, because returning it to an external agent or client may constitute export or onward transfer.
 
-#### Connector B: Professional Data Provider
+#### Connector B: Crustdata
 
-The initial implementation may target a provider such as Crustdata, Fiber, People Data Labs, Apollo, or another vendor, but launch requires a contract review covering agent output, caching, onward transfer, and the intended commercial use.
+The initial implementation targets Crustdata, but launch requires a contract review covering agent output, caching, onward transfer, and the intended commercial use. The internal normalization layer may support other providers later without changing Crustdata's public connector identity.
 
 | Tool | Description |
 | --- | --- |
-| `professional_search_people` | Search licensed professional records by title, company, location, seniority, skills, or query |
-| `professional_get_person` | Enrich one licensed professional record by provider ID or supported URL |
-| `professional_search_companies` | Search licensed companies by industry, size, location, growth, or keywords |
-| `professional_get_company` | Retrieve one licensed company profile |
-| `professional_list_company_posts` | Retrieve licensed company social activity when contractually allowed |
-| `professional_search_jobs` | Search licensed job listings by company, title, location, and date |
+| `crustdata_search_people` | Search licensed professional records by title, company, location, seniority, skills, or query |
+| `crustdata_get_person` | Enrich one licensed professional record by provider ID or supported URL |
+| `crustdata_search_companies` | Search licensed companies by industry, size, location, growth, or keywords |
+| `crustdata_get_company` | Retrieve one licensed company profile |
+| `crustdata_list_person_posts` | Retrieve licensed professional activity when contractually allowed |
+| `crustdata_list_company_people` | List current people associated with a licensed company record |
 
-Provider-branded tool aliases may also be exposed, but the generic names must never claim the underlying data came from LinkedIn's official API.
+The public names remain provider-branded and must never claim the underlying data came from LinkedIn's official API.
 
 #### Required inputs and controls
 
@@ -777,7 +777,7 @@ A connector cannot reach “verified” status with a failing score on legal acc
 ### First-run flow
 
 1. User deploys OpenContext or creates a hosted workspace.
-2. User selects Reddit, X, YouTube, or Professional Data.
+2. User selects Reddit, X, YouTube, or Crustdata.
 3. Dashboard explains official/provider mode, required credentials, expected costs, scopes, retention, and limitations.
 4. User connects an API key or completes provider OAuth.
 5. User selects tools and budgets.
@@ -788,7 +788,7 @@ A connector cannot reach “verified” status with a failing score on legal acc
 
 ### Example prompt
 
-> Find the most substantive Reddit discussions, X conversations, and YouTube videos about local-first AI tools from the last 30 days. Return source links, engagement metrics, and disagreements. Do not use LinkedIn unless a licensed professional-data connector is enabled. Spend no more than $1.00 in upstream API costs.
+> Find the most substantive Reddit discussions, X conversations, and YouTube videos about local-first AI tools from the last 30 days. Return source links, engagement metrics, and disagreements. Do not use LinkedIn unless the separately licensed Crustdata connector is enabled. Spend no more than $1.00 in upstream API costs.
 
 ### Result experience
 
@@ -832,7 +832,7 @@ A connector cannot reach “verified” status with a failing score on legal acc
 
 - Reddit access basis is documented and approved for the offered deployment mode.
 - One professional-data provider agreement permits intended tool output and agent use.
-- LinkedIn Official and Professional Data tools are visibly distinct.
+- LinkedIn Official and Crustdata tools are visibly distinct.
 - Provider-only tools are dynamically hidden when unavailable.
 
 ### Milestone D: public beta

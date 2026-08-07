@@ -79,3 +79,5 @@ Connector implementation plans:
 - [YouTube](../connectors/youtube/plan.md)
 - [Reddit](../connectors/reddit/plan.md)
 - [X](../connectors/x/plan.md)
+- [LinkedIn](../connectors/linkedin/plan.md)
+- [Crustdata](../connectors/crustdata/plan.md)
