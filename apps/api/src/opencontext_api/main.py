@@ -4,9 +4,14 @@ from typing import Any
 
 from fastapi import FastAPI, Response, status
 from opencontext_connector_sdk import ConnectorExecutionError
+from opencontext_connectors.crustdata import CrustdataConfig, CrustdataConnector
+from opencontext_connectors.crustdata.manifest import manifest as crustdata_manifest
+from opencontext_connectors.linkedin import LinkedInConfig, LinkedInConnector
+from opencontext_connectors.linkedin.manifest import manifest as linkedin_manifest
 from opencontext_connectors.reddit import RedditConfig, RedditConnector
 from opencontext_connectors.reddit.manifest import manifest as reddit_manifest
 from opencontext_connectors.registry import list_connector_manifests
+from opencontext_connectors.shared.professional_data import create_provider
 from opencontext_connectors.x import XConfig, XConnector
 from opencontext_connectors.x.manifest import manifest as x_manifest
 from opencontext_connectors.youtube import YouTubeConfig, YouTubeConnector
@@ -34,7 +39,12 @@ def ready(response: Response) -> dict[str, Any]:
     ):
         try:
             config = config_factory()
-            config.validate()
+            if isinstance(config, LinkedInConfig):
+                config.validate(
+                    community=(config.community_enabled and config.community_management_approved)
+                )
+            else:
+                config.validate()
             connectors[connector_id] = {"status": "ready"}
         except ConnectorExecutionError as exc:
             connectors[connector_id] = exc.to_dict()
@@ -45,6 +55,7 @@ def ready(response: Response) -> dict[str, Any]:
                 "retryable": False,
                 "details": {"reason": str(exc)},
             }
+    _optional_connector_readiness(connectors)
     if any(item.get("code") for item in connectors.values()):
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         return {"status": "not_ready", "connectors": connectors}
@@ -140,11 +151,26 @@ def _reddit_connector() -> RedditConnector:
     return factory()
 
 
+def _linkedin_connector() -> LinkedInConnector:
+    factory = getattr(app.state, "linkedin_connector_factory", LinkedInConnector)
+    return factory()
+
+
+def _crustdata_connector() -> CrustdataConnector:
+    factory = getattr(app.state, "crustdata_connector_factory", None)
+    if factory is not None:
+        return factory()
+    config = CrustdataConfig.from_env()
+    return CrustdataConnector(config, create_provider(config))
+
+
 def _connector_for_tool(tool: str) -> Any:
     factories = {
         "youtube": _youtube_connector,
         "x": _x_connector,
         "reddit": _reddit_connector,
+        "linkedin": _linkedin_connector,
+        "crustdata": _crustdata_connector,
     }
     for manifest in _executable_manifests():
         if any(candidate.name == tool for candidate in manifest.tools):
@@ -155,7 +181,7 @@ def _connector_for_tool(tool: str) -> Any:
 
 
 def _executable_manifests() -> list[Any]:
-    return [
+    manifests = [
         youtube_manifest(os.getenv("YOUTUBE_ACCESS_MODE", "official_public")),
         x_manifest(os.getenv("X_ACCESS_MODE", "official_public")),
         reddit_manifest(
@@ -163,6 +189,82 @@ def _executable_manifests() -> list[Any]:
             enable_user_history=_env_bool("REDDIT_ENABLE_USER_HISTORY"),
         ),
     ]
+    linkedin_enabled = _env_bool("LINKEDIN_ENABLED")
+    crustdata_enabled = _env_bool("CRUSTDATA_ENABLED")
+    isolation_approved = _env_bool("LINKEDIN_CRUSTDATA_ISOLATION_APPROVED")
+    if linkedin_enabled and (not crustdata_enabled or isolation_approved):
+        try:
+            config = LinkedInConfig.from_env()
+            community_enabled = config.community_enabled and config.community_management_approved
+            config.validate(community=community_enabled)
+        except (ConnectorExecutionError, TypeError, ValueError):
+            pass
+        else:
+            manifests.append(
+                linkedin_manifest(
+                    config.access_mode,
+                    enable_community_management=community_enabled,
+                )
+            )
+    if crustdata_enabled and (not linkedin_enabled or isolation_approved):
+        try:
+            config = CrustdataConfig.from_env()
+            config.validate()
+            if hasattr(app.state, "crustdata_connector_factory"):
+                capabilities = config.capabilities
+            else:
+                provider = create_provider(config)
+                capabilities = config.capabilities & provider.capabilities
+        except (ConnectorExecutionError, TypeError, ValueError):
+            pass
+        else:
+            manifests.append(crustdata_manifest(capabilities))
+    return manifests
+
+
+def _optional_connector_readiness(connectors: dict[str, Any]) -> None:
+    linkedin_enabled = _env_bool("LINKEDIN_ENABLED")
+    crustdata_enabled = _env_bool("CRUSTDATA_ENABLED")
+    isolation_approved = _env_bool("LINKEDIN_CRUSTDATA_ISOLATION_APPROVED")
+    if linkedin_enabled and crustdata_enabled and not isolation_approved:
+        error = {
+            "code": "access_not_approved",
+            "message": "LinkedIn/Crustdata isolation review is required.",
+            "retryable": False,
+            "details": {},
+        }
+        connectors["linkedin"] = error
+        connectors["crustdata"] = error.copy()
+        return
+    for connector_id, enabled, config_factory in (
+        ("linkedin", linkedin_enabled, LinkedInConfig.from_env),
+        ("crustdata", crustdata_enabled, CrustdataConfig.from_env),
+    ):
+        if not enabled:
+            connectors[connector_id] = {"status": "disabled"}
+            continue
+        try:
+            config = config_factory()
+            config.validate()
+            if connector_id == "crustdata" and not hasattr(
+                app.state, "crustdata_connector_factory"
+            ):
+                provider = create_provider(config)
+                if not (config.capabilities & provider.capabilities):
+                    raise ConnectorExecutionError(
+                        "capability_unavailable",
+                        "The Crustdata adapter exposes no enabled capabilities.",
+                    )
+            connectors[connector_id] = {"status": "ready"}
+        except ConnectorExecutionError as exc:
+            connectors[connector_id] = exc.to_dict()
+        except (TypeError, ValueError) as exc:
+            connectors[connector_id] = {
+                "code": "invalid_input",
+                "message": f"Invalid {connector_id} connector configuration.",
+                "retryable": False,
+                "details": {"reason": str(exc)},
+            }
 
 
 def _env_bool(name: str) -> bool:
